@@ -10,22 +10,22 @@ This repository contains the marketing website, separate from the recruitment ap
 
 ## Website structure
 
-The original `index.html` includes 16 views: homepage, about, audience, how it works, insights, article, newsletter, edition, events, registration, research survey, design partners, contact, FAQ, privacy and terms. Embedded images and the interactive dashboard are included.
+The site now contains 16 independent static HTML routes: homepage, about, audience, how it works, insights, article, newsletter, edition, events, registration, research survey, design partners, contact, FAQ, privacy and terms. Each route has its own `index.html`, canonical URL and page metadata. Embedded images and the interactive dashboard are retained; shared interactions live in `site.js`.
 
 ## Local preview
 
-Serve the repository root using `python3 -m http.server 8000`, then open http://localhost:8000. No build or package installation is required for the original HTML.
+Serve the repository root using `python3 -m http.server 8000`, then open http://localhost:8000. No build or package installation is required for the static website.
 
 ## Analytics and SEO
 
 - GTM container: `GTM-KXWSNZLJ`.
 - GA4 measurement ID: `G-GP9TZ4B1DM` (configure and verify in GTM).
-- `robots.txt` and `sitemap.xml` provide crawler configuration.
+- `robots.txt` and `sitemap.xml` provide crawler configuration for 14 public content routes. Draft privacy and terms pages are marked noindex and excluded from the sitemap.
 - Never send personal information or survey answers to analytics.
 
 ## Launch checklist
 
-- Verify independent page URLs, metadata, mobile layouts and links.
+- Test independent page URLs, metadata, mobile layouts and links on the hosting environment.
 - Connect secure form submission, newsletter delivery and research storage.
 - Configure consent, GA4 and Search Console; verify tracking on the live domain.
 - Finalize privacy policy and terms before publication.
