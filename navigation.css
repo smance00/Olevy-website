@@ -1,0 +1,49 @@
+#releasebar,footer.globalfoot{background:#142d32;color:#f7f6f0}
+#releasebar{position:relative;text-align:center;font:400 14px/1.55 Poppins,sans-serif;padding:11px 46px;text-wrap:balance}
+#releasebar b,#releasebar a{color:#dce8a6;font-weight:600}
+#releasebar a{margin-left:10px;white-space:nowrap;text-underline-offset:3px;text-decoration:underline}
+#releasebar button{position:absolute;right:1.6%;top:50%;transform:translateY(-50%);width:40px;height:40px;font:400 24px/1 sans-serif;padding:0;border:none;color:inherit;background:none;margin:0;cursor:pointer}
+header.global{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:16px max(4vw,calc((100% - 1160px)/2));background:white}
+header.global .brand{justify-self:start}
+header.global nav{display:flex;gap:clamp(24px,3vw,44px);padding:0;align-items:center;justify-content:center;flex-direction:row;width:auto}
+header.global nav summary{font:400 16px/1.5 Poppins,sans-serif;display:flex;align-items:center;gap:9px;letter-spacing:0;padding:8px 0}
+header.global nav summary::-webkit-details-marker{display:none}
+header.global nav summary:after{content:'';width:6px;height:6px;border-bottom:1.5px solid;border-right:1.5px solid;transform:translateY(-2px) rotate(45deg)}
+header.global nav details[open] summary:after{transform:translateY(2px) rotate(225deg)}
+header.global .dropdown{position:absolute;top:100%;border-radius:10px;z-index:3;min-width:240px}
+header.global .dropdown a{font-weight:400;font-size:15px}
+header.global .dropdown a:hover{text-decoration:underline}
+header.global>.btn{margin:0;justify-self:end;white-space:nowrap;font-size:14px;padding:13px 17px}
+header.global .mobiletoggle{display:none}
+footer.globalfoot{padding:66px 0 44px;text-align:left}
+.globalfoot .footgrid{width:min(1160px,92%);margin:auto;display:grid;grid-template-columns:1.2fr .8fr 1.25fr .85fr;gap:36px}
+.globalfoot .footgrid>div{display:flex;flex-direction:column;align-items:flex-start;gap:13px}
+.globalfoot .footgrid a{margin:0;color:#f7f6f0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:#bfd0ca;line-height:1.55}
+.globalfoot .footgrid a:not(.brand){font:400 15px/1.6 Poppins,sans-serif}
+.globalfoot .footgrid a:hover,.globalfoot .footgrid .brand span{color:#dce8a6}
+.globalfoot .footgrid strong{color:#dce8a6;font-size:16px;margin:8px 0 9px}
+.globalfoot .footgrid .copyright{color:#c1d2ce;font-size:13px}
+.globalfoot .footgrid .brand{font-size:34px;line-height:1.2;text-underline-offset:7px}
+#view .reading p a{text-decoration:underline;text-underline-offset:3px}
+#workflow-demo{scroll-margin-top:24px}
+@media(max-width:960px){
+header.global{grid-template-columns:1fr auto auto;gap:12px;padding:12px 4%}
+header.global .mobiletoggle{display:block;background:none;color:#142d32;border:0;font:400 15px Poppins,sans-serif;margin:0;padding:8px 2px}
+header.global nav{display:none;grid-column:1/-1;grid-row:2;max-height:67vh;overflow:auto}
+header.global nav.open{display:flex;flex-direction:column;align-items:stretch;gap:6px;justify-content:start}
+header.global .dropdown{position:static;box-shadow:none;padding:0 8px}
+.globalfoot .footgrid{grid-template-columns:1fr 1fr;gap:28px}
+}
+@media(max-width:560px){
+#releasebar{font-size:12px;padding:9px 35px 9px 16px}
+#releasebar a{margin-left:5px}
+header.global .brand{font-size:26px}
+header.global>.btn{font-size:11px;padding:11px 9px}
+header.global{gap:8px}
+footer.globalfoot{padding:38px 0}
+.globalfoot .footgrid{width:88%;grid-template-columns:1fr 1fr;column-gap:20px}
+.globalfoot .footgrid>div:first-child,.globalfoot .footgrid>div:nth-child(3){grid-column:1/-1}
+.globalfoot .footgrid>div:nth-child(4){grid-area:2/2}
+.globalfoot .footgrid>div{gap:11px}
+.globalfoot .footgrid a:not(.brand){font-size:14px}
+}
