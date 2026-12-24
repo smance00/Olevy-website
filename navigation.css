@@ -45,3 +45,14 @@ footer.globalfoot{padding:56px 0 28px;text-align:left}
 .globalfoot .legal span{display:flex;gap:22px}
 .globalfoot .legal a{font-size:13px}
 @media(max-width:900px){.globalfoot .footgrid{grid-template-columns:1fr 1fr}.globalfoot .footgrid>div:first-child{grid-column:1/-1}}
+
+/* Official Olevy artwork */
+header.global a.brand,.globalfoot a.brand{display:block;line-height:0;max-width:100%;width:142px}
+header.global .brand img,.globalfoot .brand img{display:block;width:100%;height:auto}
+@media(max-width:560px){header.global a.brand{width:clamp(84px,25vw,120px)}}
+@media(max-width:370px){header.global>.btn{white-space:normal;text-align:center;max-width:114px}}
+#view.insights-brand>section:first-child{position:relative;isolation:isolate}
+#view.insights-brand>section:first-child:before{content:"";display:block;width:50px;aspect-ratio:1;margin:0 auto 20px;background:url('/assets/olevy-mark-gray.svg') center/contain no-repeat;filter:brightness(.9)}
+@media(min-width:1160px){
+#view.insights-brand>section:first-child:before{position:absolute;z-index:-1;top:48px;right:2vw;width:min(14vw,216px);opacity:.45}
+}
