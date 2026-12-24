@@ -5,7 +5,7 @@ document.addEventListener('change',e=>{if(e.target.name==='q13'&&document.queryS
 async function previewSubmit(e){
   e.preventDefault();
   const form=e.target,out=form.querySelector('output'),btn=form.querySelector('button:not([type=button])'),fields=[];
-  form.querySelectorAll('input,select,textarea').forEach(el=>{
+  form.querySelectorAll('input:not([name=olevy_url]),select,textarea').forEach(el=>{
     if((el.type==='checkbox'||el.type==='radio')&&!el.checked)return;
     const label=el.closest('label')||(el.id&&form.querySelector('label[for="'+el.id+'"]'));
     const question=el.closest('fieldset')?.querySelector('legend')?.textContent;
@@ -14,10 +14,10 @@ async function previewSubmit(e){
   if(btn)btn.disabled=true;
   out.textContent='Sending…';
   try{
-    const r=await fetch('/send.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:location.pathname,fields})});
+    const r=await fetch('/send.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:location.pathname,fields,trap:form.elements.olevy_url?.value||""})});
     const d=await r.json();
-    if(!r.ok||!d.ok)throw 0;
-    form.reset();out.textContent='Thank you. We received it.';
+    if(!r.ok||!d.ok){out.textContent=d.message||'That didn’t send. Please try again later.';btn.disabled=false;return;}
+    form.reset();out.textContent=d.message||'Thank you. We received it.';
   }catch{out.textContent='That didn’t send. Please try again later.';}
   if(btn)btn.disabled=false;
 }

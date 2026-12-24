@@ -1,19 +1,128 @@
 <?php
-// Saves every form submission to a file ABOVE the public folder, and emails you if $to is set.
-$to = 'Sakyrama@olevy.ai'; // your email address
-header('Content-Type: application/json');
-function stop($code) { http_response_code($code); echo '{"ok":false}'; exit; }
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') stop(405);
-if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) stop(415);
-$raw = file_get_contents('php://input', false, null, 0, 20001);
-$d = strlen($raw) <= 20000 ? json_decode($raw, true) : null;
-if (empty($d['fields']) || !is_array($d['fields'])) stop(400);
-$clean = function ($v) { $v = is_string($v) ? trim($v) : ''; return preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v; };
-$row = [date('c'), $clean($d['page'] ?? '')];
-foreach ($d['fields'] as $f) $row[] = $clean($f[0] ?? '') . ': ' . $clean($f[1] ?? '');
-$file = dirname($_SERVER['DOCUMENT_ROOT']) . '/olevy-submissions.csv';
-$h = fopen($file, 'a');
-if (!$h || !fputcsv($h, $row, ',', '"', '')) stop(500);
+// Olevy form endpoint. Private files live alongside public_html.
+ini_set('display_errors', '0');
+umask(0077);
+header('Cache-Control: no-store');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+const OWNER = 'sakyrama@olevy.ai';
+const BRIEF_LIST = 3;
+$root = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
+if (!$root || $root === '/') { http_response_code(500); exit; }
+$home = dirname($root);
+$dir = $home . '/olevy-private';
+$key = trim(getenv('OLEVY_BREVO_KEY') ?: (string)@file_get_contents($home . '/olevy-brevo.key'));
+function result($code, $message = '') {
+    http_response_code($code);
+    header('Content-Type: application/json');
+    echo json_encode(['ok'=>$code === 200, 'message'=>$message]);
+    exit;
+}
+function api($path, $data) {
+    global $key;
+    if (!$key || !function_exists('curl_init') || preg_match('/\s/', $key)) return false;
+    $ch = curl_init('https://api.brevo.com/v3/' . $path);
+    curl_setopt_array($ch, [
+        CURLOPT_POST=>true, CURLOPT_POSTFIELDS=>json_encode($data),
+        CURLOPT_HTTPHEADER=>['api-key: '.$key,'Content-Type: application/json','Accept: application/json'],
+        CURLOPT_RETURNTRANSFER=>true, CURLOPT_CONNECTTIMEOUT=>4, CURLOPT_TIMEOUT=>9
+    ]);
+    $response = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    if ($response !== false && $status >= 200 && $status < 300) return true;
+    error_log("Olevy Brevo $path failed ($status)");
+    return false;
+}
+function esc($s) { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+function mailToVisitor($to, $title, $body, $button = '', $url = '') {
+    $link = $url ? '<p style="margin:30px 0"><a style="background:#142d32;color:white;padding:13px 20px;border-radius:8px;text-decoration:none" href="'.esc($url).'">'.esc($button).'</a></p>' : '';
+    $html = '<!doctype html><html lang="en"><body style="background:#f7f6f0;margin:0;color:#142d32;font:16px/1.6 Poppins,Arial,sans-serif"><div style="max-width:580px;margin:auto;background:white"><div style="padding:22px 30px;background:#142d32;color:#dce8a6;font-weight:bold;letter-spacing:3px">OLEVY</div><div style="padding:30px"><h1 style="font-size:26px;line-height:1.25">'.esc($title).'</h1><p>'.nl2br(esc($body)).'</p>'.$link.'<p style="font-size:13px">Olevy · <a style="color:#142d32" href="https://www.olevy.ai/">olevy.ai</a></p></div></div></body></html>';
+    return api('smtp/email', ['sender'=>['name'=>'Olevy','email'=>OWNER], 'to'=>[['email'=>$to]],
+        'subject'=>$title,'htmlContent'=>$html,'textContent'=>$body.($url ? "\n\n$button: $url" : '')]);
+}
+function limited($id,$max,$window) {
+    global $dir;
+    $file = $dir.'/rate-'.hash('sha256',$id);
+    $h = fopen($file,'c+');
+    if (!$h || !flock($h,LOCK_EX)) return true;
+    $hits = array_filter(explode(',',stream_get_contents($h)),function($v) use ($window){return (int)$v > time()-$window;});
+    $blocked = count($hits) >= $max;
+    if (!$blocked) {
+        $hits[]=time(); rewind($h); ftruncate($h,0); fwrite($h,implode(',',$hits));
+    }
+    fclose($h); return $blocked;
+}
+function screen($heading,$body,$token='') {
+    header('Content-Type: text/html; charset=utf-8');
+    header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
+    echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Olevy Brief</title><body style="background:#f7f6f0;color:#142d32;font:18px/1.5 Arial,sans-serif;margin:12vh auto;padding:24px;max-width:560px"><b>THE OLEVY BRIEF</b><h1>'.esc($heading).'</h1><p>'.esc($body).'</p>';
+    if ($token) echo '<form action="/send.php" method="post"><input type="hidden" name="confirm" value="'.esc($token).'"><button style="background:#142d32;color:white;padding:15px;border:0;border-radius:8px;font-size:18px">Confirm subscription</button></form>';
+    echo '<p><a style="color:#142d32" href="/newsletter/">Visit The Olevy Brief</a></p></body></html>'; exit;
+}
+if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) result(503);
+$method = $_SERVER['REQUEST_METHOD'];
+$token = $method === 'GET' ? ($_GET['confirm'] ?? null) : ($_POST['confirm'] ?? null);
+if ($token !== null) {
+    if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/D',$token)) result(400);
+    $file=$dir.'/pending-'.hash('sha256',$token);
+    $h=@fopen($file,'r+');
+    if (!$h || !flock($h,LOCK_EX) || fstat($h)['mtime'] < time()-86400 || !($email=stream_get_contents($h)))
+        screen('This link has expired or was already used.','If you still need to subscribe, request a new link.');
+    if ($method === 'GET') screen('One last step','Confirm that you want to receive hiring insights and event updates from Olevy. You can unsubscribe at any time.',$token);
+    if ($method !== 'POST') result(405);
+    if (!api('contacts',['email'=>$email,'listIds'=>[BRIEF_LIST],'updateEnabled'=>true]))
+        screen('Please try again','We couldn’t confirm your subscription. Reopen the link in your email to try again.');
+    ftruncate($h,0); fclose($h); @unlink($file);
+    screen('Subscription confirmed','Thank you for joining The Olevy Brief.');
+}
+if ($method !== 'POST') result(405);
+if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) result(415);
+$d=json_decode(file_get_contents('php://input',false,null,0,20001),true);
+if (!is_array($d) || !is_string($d['page']??null) || !is_array($d['fields']??null) || !empty($d['trap'])) result(400);
+$page=preg_replace('~/index\.html$~','/',$d['page']);
+$pages=['/newsletter/'=>'brief','/newsletter/inaugural-edition/'=>'brief','/insights/'=>'brief',
+ '/insights/the-most-expensive-hiring-mistakes/'=>'brief','/events/'=>'brief','/events/hiring-expectations/'=>'event',
+ '/design-partners/'=>'partner','/contact/'=>'contact','/research/hiring-alignment-study/'=>'study'];
+$kind=$pages[$page]??'';
+if (!$kind || !$d['fields'] || count($d['fields'])>70) result(400);
+$values=[]; $row=[gmdate('c'),$page];
+foreach ($d['fields'] as $field) {
+    if (!is_array($field) || !is_string($field[0]??null) || !is_string($field[1]??null)) result(400);
+    $label=trim($field[0]); $value=trim($field[1]);
+    if (!$label || strlen($label)>600 || strlen($value)>6000 || preg_match('/[\r\n]/',$label)) result(400);
+    $values[$label]=$value;
+    $cell=$label.': '.$value;
+    $row[]=preg_match('/^[=+\-@]/',$cell) ? "'".$cell : $cell;
+}
+$required=['brief'=>['Work email'],'contact'=>['Full name','Email address','What brings you to Olevy?','Your message'],
+ 'event'=>['First name','Last name','Work email','Organization','Job title'],
+ 'partner'=>['First name','Last name','Work email','Organization','Job title','Organization size','Annual hiring volume','Hiring challenge'],
+ 'study'=>['I agree to participate.']];
+foreach ($required[$kind] as $label) if (($values[$label]??'')==='') result(422,'Please complete all required fields.');
+$email=$values[$kind==='contact'?'Email address':'Work email']??'';
+if ($kind!=='study' && (!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>254)) result(422,'Check your email address.');
+if (limited('ip:'.($_SERVER['REMOTE_ADDR']??''),20,600) || ($kind!=='study' && limited('mail:'.strtolower($email),4,3600))) result(429,'Please wait before trying again.');
+if (random_int(1,50)===1) foreach (glob($dir.'/*') ?: [] as $old)
+    if (preg_match('~/(rate|pending)-[a-f0-9]{64}$~D',$old) && filemtime($old)<time()-86400) @unlink($old);
+if ($kind==='brief') {
+    $token=bin2hex(random_bytes(32));
+    $file=$dir.'/pending-'.hash('sha256',$token);
+    if (!file_put_contents($file,$email,LOCK_EX)) result(503);
+    if (!mailToVisitor($email,'Confirm your subscription to The Olevy Brief','Get practical ideas for improving interviews and learning from hiring outcomes. This link expires in 24 hours. If you didn’t request it, you can ignore this email.','Review subscription','https://www.olevy.ai/send.php?confirm='.$token)) {
+        @unlink($file); result(503,'We couldn’t send a confirmation. Please try again later.');
+    }
+    result(200,'Check your inbox to confirm your subscription to The Olevy Brief.');
+}
+$h=fopen($home.'/olevy-submissions.csv','a');
+if (!$h || !flock($h,LOCK_EX) || !fputcsv($h,$row,',','"','') || !fflush($h)) result(503);
 fclose($h);
-if ($to) @mail($to, 'New Olevy website submission', implode("\n", $row));
-echo '{"ok":true}';
+if ($kind==='study') result(200,'Thank you. Your study response has been recorded.');
+$messages=[
+ 'contact'=>['We received your message','Thanks for reaching out to Olevy. Our team will review your message and follow up by email.'],
+ 'partner'=>['We received your design partner application','Thank you for sharing your hiring priorities. We’ll review your application and follow up about next steps.'],
+ 'event'=>['We received your roundtable registration','Thank you for registering your interest in the Olevy roundtable. The session is proposed. We’ll share the confirmed date and joining instructions separately.']
+];
+$alert=mailToVisitor(OWNER,'Olevy website · '.$kind,implode("\n",$row));
+if (!$alert) error_log('Olevy inbox alert failed. Check private submissions CSV.');
+$receipt=mailToVisitor($email,$messages[$kind][0],$messages[$kind][1]);
+result(200,$receipt?'Thank you. We received your submission.':'Your submission was saved, but we couldn’t send your confirmation. No need to resubmit.');
