@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>New blog post</title>
+<style>body{font:16px/1.5 sans-serif;max-width:640px;margin:auto;padding:24px}input,textarea{width:100%;box-sizing:border-box;margin:4px 0 16px;padding:10px;font:inherit}button{padding:12px 18px}</style>
+<h1>New blog post</h1><label>Title<input id="t"></label><label>One-line summary<input id="d"></label><label>Post (blank line between paragraphs; start a heading with ##)<textarea id="b" rows="14"></textarea></label><button onclick="make()">Download post</button><p id="o"></p>
+<script>
+const esc=v=>v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+async function make(){
+const title=t.value.trim(),sum=d.value.trim(),text=b.value.trim();
+if(!title||!sum||!text){o.textContent='Fill in all three boxes.';return}
+const slug=title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const res=await fetch('/insights/they-interviewed-well/index.html');
+if(!res.ok){o.textContent='Open this page from your website, not from your computer.';return}
+const doc=new DOMParser().parseFromString(await res.text(),'text/html');
+const body=text.split(/\n\s*\n/).map(p=>p.startsWith('##')?'<h2>'+esc(p.slice(2).trim())+'</h2>':'<p>'+esc(p)+'</p>').join('');
+doc.getElementById('view').innerHTML='<section><article class="wrap reading"><h1>'+esc(title)+'</h1>'+body+'<p><a href="/insights/">Back to all articles</a></p></article></section>';
+doc.title=title+' | Olevy';
+doc.querySelectorAll('script[type="application/ld+json"]').forEach(x=>x.remove());
+const url='https://www.olevy.ai/insights/'+slug+'/';
+doc.querySelectorAll('meta[name$="description"],meta[property$="description"]').forEach(x=>x.content=sum);
+doc.querySelectorAll('meta[name$="title"],meta[property$="title"]').forEach(x=>x.content=title);
+doc.querySelectorAll('link[rel=canonical]').forEach(x=>x.href=url);
+doc.querySelectorAll('meta[property="og:url"]').forEach(x=>x.content=url);
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>\n'+doc.documentElement.outerHTML],{type:'text/html'}));a.download='index.html';a.click();
+o.textContent='Upload the file to insights/'+slug+'/ and add a link to it on your Insights page.';
+}
+</script>
