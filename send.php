@@ -52,6 +52,12 @@ function limited($id,$max,$window) {
     }
     fclose($h); return $blocked;
 }
+function recordSuccess($lock) {
+    if (!$lock) return;
+    rewind($lock);
+    if (fwrite($lock,(string)time()) === false || !fflush($lock)) error_log('Olevy duplicate marker failed');
+    fclose($lock);
+}
 function screen($heading,$body,$token='') {
     header('Content-Type: text/html; charset=utf-8');
     header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
@@ -101,9 +107,24 @@ $required=['brief'=>['Work email'],'contact'=>['Full name','Email address','What
 foreach ($required[$kind] as $label) if (($values[$label]??'')==='') result(422,'Please complete all required fields.');
 $email=$values[$kind==='contact'?'Email address':'Work email']??'';
 if ($kind!=='study' && (!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>254)) result(422,'Check your email address.');
-if (limited('ip:'.($_SERVER['REMOTE_ADDR']??''),20,600) || ($kind!=='study' && limited('mail:'.strtolower($email),4,3600))) result(429,'Please wait before trying again.');
+if (limited('ip:'.($_SERVER['REMOTE_ADDR']??''),20,600)) result(429,'Please wait before trying again.');
+// Serialize retries. Anonymous study respondents can legitimately give identical answers.
+$lock=null;
+if ($kind!=='study') {
+    $identity = $kind==='contact' ? 'Email address' : 'Work email';
+    $values[$identity]=strtolower($email);
+    ksort($values);
+    $fingerprint = $kind==='brief' ? strtolower($email) : json_encode($values);
+    $lock=fopen($dir.'/seen-'.hash('sha256',$kind.'|'.$fingerprint),'c+');
+    if (!$lock || !flock($lock,LOCK_EX)) result(503);
+    $previous=(int)stream_get_contents($lock);
+    if ($previous > time()-($kind==='brief'?120:600)) {
+        result(200,$kind==='brief'?'Check your inbox for the confirmation link we already sent.':'We already received this submission. No need to resubmit.');
+    }
+}
+if ($kind!=='study' && limited('mail:'.strtolower($email),4,3600)) result(429,'Please wait before trying again.');
 if (random_int(1,50)===1) foreach (glob($dir.'/*') ?: [] as $old)
-    if (preg_match('~/(rate|pending)-[a-f0-9]{64}$~D',$old) && filemtime($old)<time()-86400) @unlink($old);
+    if (preg_match('~/(rate|pending|seen)-[a-f0-9]{64}$~D',$old) && filemtime($old)<time()-86400) @unlink($old);
 if ($kind==='brief') {
     $token=bin2hex(random_bytes(32));
     $file=$dir.'/pending-'.hash('sha256',$token);
@@ -111,11 +132,13 @@ if ($kind==='brief') {
     if (!mailToVisitor($email,'Confirm your subscription to The Olevy Brief','Get practical ideas for improving interviews and learning from hiring outcomes. This link expires in 24 hours. If you didn’t request it, you can ignore this email.','Review subscription','https://www.olevy.ai/send.php?confirm='.$token)) {
         @unlink($file); result(503,'We couldn’t send a confirmation. Please try again later.');
     }
+    recordSuccess($lock);
     result(200,'Check your inbox to confirm your subscription to The Olevy Brief.');
 }
 $h=fopen($home.'/olevy-submissions.csv','a');
 if (!$h || !flock($h,LOCK_EX) || !fputcsv($h,$row,',','"','') || !fflush($h)) result(503);
 fclose($h);
+recordSuccess($lock);
 if ($kind==='study') result(200,'Thank you. Your study response has been recorded.');
 $messages=[
  'contact'=>['We received your message','Thanks for reaching out to Olevy. Our team will review your message and follow up by email.'],
