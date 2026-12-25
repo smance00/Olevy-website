@@ -17,7 +17,40 @@ async function previewSubmit(e){
     const r=await fetch('/send.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:location.pathname,fields,trap:form.elements.olevy_url?.value||""})});
     const d=await r.json();
     if(!r.ok||!d.ok){out.textContent=d.message||'That didn’t send. Please try again later.';btn.disabled=false;return;}
+    if (d.recorded === true) {
+      const action = submissionEvents[location.pathname.replace(/index\.html$/, '')];
+      if (action) measure(action);
+    }
     form.reset();out.textContent=d.message||'Thank you. We received it.';
   }catch{out.textContent='That didn’t send. Please try again later.';}
   if(btn)btn.disabled=false;
+}
+
+// Only fixed event names and content labels. No answers, emails or confirmation URLs.
+const submissionEvents = {
+  '/design-partners/':'generate_lead',
+  '/events/hiring-expectations/':'roundtable_registration',
+  '/research/hiring-alignment-study/':'study_complete',
+  '/contact/':'contact_request',
+  ...Object.fromEntries(['/newsletter/','/newsletter/inaugural-edition/','/events/','/insights/','/insights/the-most-expensive-hiring-mistakes/'].map(p=>[p,'newsletter_request']))
+};
+function measure(name) {
+  try {
+    window.dataLayer = window.dataLayer || [];
+    function tag(){ window.dataLayer.push(arguments); }
+    tag('event',name,{send_to:'G-GP9TZ4B1DM'});
+  } catch (_) { /* Analytics must never affect form delivery. */ }
+}
+document.addEventListener('click', e=>{
+  if (e.target.closest('a[href="https://calendly.com/talent-talentcp/30min"]')) measure('booking_click');
+});
+if (document.querySelector('meta[property="og:type"][content="article"]')) {
+  let activeSeconds=0;
+  const timer=setInterval(()=>{
+    if(document.visibilityState==='visible') activeSeconds++;
+    if(activeSeconds>=30 && window.scrollY+innerHeight>=document.documentElement.scrollHeight*0.5){
+      clearInterval(timer);
+      measure('article_engaged');
+    }
+  },1000);
 }

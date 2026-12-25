@@ -12,10 +12,10 @@ if (!$root || $root === '/') { http_response_code(500); exit; }
 $home = dirname($root);
 $dir = $home . '/olevy-private';
 $key = trim(getenv('OLEVY_BREVO_KEY') ?: (string)@file_get_contents($home . '/olevy-brevo.key'));
-function result($code, $message = '') {
+function result($code, $message = '', $recorded = false) {
     http_response_code($code);
     header('Content-Type: application/json');
-    echo json_encode(['ok'=>$code === 200, 'message'=>$message]);
+    echo json_encode(['ok'=>$code === 200, 'message'=>$message, 'recorded'=>$recorded]);
     exit;
 }
 function api($path, $data) {
@@ -58,10 +58,18 @@ function recordSuccess($lock) {
     if (fwrite($lock,(string)time()) === false || !fflush($lock)) error_log('Olevy duplicate marker failed');
     fclose($lock);
 }
-function screen($heading,$body,$token='') {
+function screen($heading,$body,$token='', $confirmed=false) {
+    header('X-Robots-Tag: noindex');
+    // The link review page and any request with a query string remain script-free.
+    $track=$confirmed && ($_SERVER['REQUEST_URI'] ?? '')==='/send.php' && $_SERVER['REQUEST_METHOD']==='POST';
+    $nonce=base64_encode(random_bytes(18));
+    $analytics=$track ? "; script-src 'nonce-$nonce' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com" : '';
     header('Content-Type: text/html; charset=utf-8');
-    header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
+    header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'$analytics");
     echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Olevy Brief</title><body style="background:#f7f6f0;color:#142d32;font:18px/1.5 Arial,sans-serif;margin:12vh auto;padding:24px;max-width:560px"><b>THE OLEVY BRIEF</b><h1>'.esc($heading).'</h1><p>'.esc($body).'</p>';
+    if ($track) {
+        echo '<script nonce="'.esc($nonce).'">window.dataLayer=window.dataLayer||[];window.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});function gtag(){dataLayer.push(arguments)}gtag("event","sign_up",{method:"newsletter",send_to:"G-GP9TZ4B1DM",page_location:"https://www.olevy.ai/newsletter/",page_referrer:""});</script><script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KXWSNZLJ"></script>';
+    }
     if ($token) echo '<form action="/send.php" method="post"><input type="hidden" name="confirm" value="'.esc($token).'"><button style="background:#142d32;color:white;padding:15px;border:0;border-radius:8px;font-size:18px">Confirm subscription</button></form>';
     echo '<p><a style="color:#142d32" href="/newsletter/">Visit The Olevy Brief</a></p></body></html>'; exit;
 }
@@ -79,7 +87,7 @@ if ($token !== null) {
     if (!api('contacts',['email'=>$email,'listIds'=>[BRIEF_LIST],'updateEnabled'=>true]))
         screen('Please try again','We couldn’t confirm your subscription. Reopen the link in your email to try again.');
     ftruncate($h,0); fclose($h); @unlink($file);
-    screen('Subscription confirmed','Thank you for joining The Olevy Brief.');
+    screen('Subscription confirmed','Thank you for joining The Olevy Brief.','',true);
 }
 if ($method !== 'POST') result(405);
 if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) result(415);
@@ -133,13 +141,13 @@ if ($kind==='brief') {
         @unlink($file); result(503,'We couldn’t send a confirmation. Please try again later.');
     }
     recordSuccess($lock);
-    result(200,'Check your inbox to confirm your subscription to The Olevy Brief.');
+    result(200,'Check your inbox to confirm your subscription to The Olevy Brief.',true);
 }
 $h=fopen($home.'/olevy-submissions.csv','a');
 if (!$h || !flock($h,LOCK_EX) || !fputcsv($h,$row,',','"','') || !fflush($h)) result(503);
 fclose($h);
 recordSuccess($lock);
-if ($kind==='study') result(200,'Thank you. Your study response has been recorded.');
+if ($kind==='study') result(200,'Thank you. Your study response has been recorded.',true);
 $messages=[
  'contact'=>['We received your message','Thanks for reaching out to Olevy. Our team will review your message and follow up by email.'],
  'partner'=>['We received your design partner application','Thank you for sharing your hiring priorities. We’ll review your application and follow up about next steps.'],
@@ -148,4 +156,4 @@ $messages=[
 $alert=mailToVisitor(OWNER,'Olevy website · '.$kind,implode("\n",$row));
 if (!$alert) error_log('Olevy inbox alert failed. Check private submissions CSV.');
 $receipt=mailToVisitor($email,$messages[$kind][0],$messages[$kind][1]);
-result(200,$receipt?'Thank you. We received your submission.':'Your submission was saved, but we couldn’t send your confirmation. No need to resubmit.');
+result(200,$receipt?'Thank you. We received your submission.':'Your submission was saved, but we couldn’t send your confirmation. No need to resubmit.',true);
