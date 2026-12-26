@@ -8,7 +8,8 @@ header('X-Content-Type-Options: nosniff');
 const OWNER = 'sakyrama@olevy.ai';
 const BRIEF_LIST = 3;
 $roundCli = PHP_SAPI==='cli' && ($argv[1]??'')==='--roundtable';
-$root = $roundCli ? __DIR__ : realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
+$crmCheck = PHP_SAPI==='cli' && ($argv[1]??'')==='--check-partner';
+$root = ($roundCli || $crmCheck) ? __DIR__ : realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
 if (!$root || $root === '/') { http_response_code(500); exit; }
 $home = dirname($root);
 $dir = $home . '/olevy-private';
@@ -143,6 +144,17 @@ function roundJob($now) {
                 error_log('Olevy reminder pending');
         }
     }
+}
+// Operator-only smoke check after setting up the first Brevo pipeline.
+if ($crmCheck) {
+    $lock=fopen($dir.'/partner-check-sent','c+');
+    if (!$lock || !flock($lock,LOCK_EX)) exit(1);
+    if (stream_get_contents($lock)!=='') { echo "Test already recorded.\n"; exit; }
+    $ok=partnerDeal(['Work email'=>OWNER,'Organization'=>'Olevy QA Test','First name'=>'Olevy','Last name'=>'Test','Job title'=>'Website Test']);
+    if (!$ok) { echo "CRM check failed.\n"; exit(1); }
+    recordSuccess($lock);
+    echo "Test deal created.\n";
+    exit;
 }
 if ($roundCli) { roundJob(time()); exit; }
 $method = $_SERVER['REQUEST_METHOD'];
