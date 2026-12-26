@@ -33,6 +33,8 @@ jobs:
           # Substitute an offline recorder for the entire Brevo transport.
           source=source[:source.index('function api(')]+"""function api($path,$data){
               file_put_contents('../calls',json_encode([$path,$data]).PHP_EOL,FILE_APPEND);
+              if ($path==='contacts') return true;
+              if ($data===null) return ['id'=>42];
               return true;
           }
           """+source[source.index('function esc('):]
@@ -56,6 +58,11 @@ jobs:
               assert json.loads(submit(page,labels))['recorded']
               assert not json.loads(submit(page,labels))['recorded']
           before=calls.read_text()
+          sent=[json.loads(line) for line in before.splitlines()]
+          assert sum(a=='smtp/email' and b['subject']=='Welcome to The Olevy Brief' for a,b in sent)==1
+          assert [b for a,b in sent if a=='crm/deals']==[{'name':'Design partner | sample | sample sample | sample','linkedContactsIds':[42]}]
+          assert len([b for a,b in sent if a=='contacts'])==1
+          assert len([b for a,b in sent if a=='contacts' and 'listIds' in b])==1
           assert json.loads(submit('/research/hiring-alignment-study/',['I agree to participate.']))['recorded']
           assert calls.read_text()==before
           from datetime import datetime
