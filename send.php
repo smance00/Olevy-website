@@ -7,7 +7,8 @@ header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 const OWNER = 'sakyrama@olevy.ai';
 const BRIEF_LIST = 3;
-$root = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
+$roundCli = PHP_SAPI==='cli' && ($argv[1]??'')==='--roundtable';
+$root = $roundCli ? __DIR__ : realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
 if (!$root || $root === '/') { http_response_code(500); exit; }
 $home = dirname($root);
 $dir = $home . '/olevy-private';
@@ -74,6 +75,51 @@ function screen($heading,$body,$token='', $confirmed=false) {
     echo '<p><a style="color:#142d32" href="/newsletter/">Visit The Olevy Brief</a></p></body></html>'; exit;
 }
 if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) result(503);
+const ROUND_START = 1799881200; // January 13, 2027, 18:00 Eastern
+function roundMail($address,$stage) {
+    global $dir;
+    $email=strtolower(trim($address));
+    $title=['invite'=>'You’re registered for the Olevy roundtable on January 13',
+        'day'=>'Tomorrow at 6 PM Eastern | Olevy roundtable',
+        'hour'=>'Today at 6 PM Eastern | Olevy roundtable'][$stage];
+    $file=$dir.'/round-20270113-'.$stage.'-'.hash('sha256',$email);
+    $h=fopen($file,'c+');
+    if (!$h || !flock($h,LOCK_EX)) return false;
+    if (stream_get_contents($h)!=='') { fclose($h); return true; }
+    $body="When hiring expectations and business needs don’t align\n\nWednesday, January 13, 2027\n6:00–6:45 p.m. Eastern · Online\n\nBring an example of a role where the interview missed something important about the work. Please leave out candidate names and personal details.\n\nJoining link to follow. Reply to this email if you can no longer attend.";
+    $ok=mailToVisitor($email,$title,$body,'Add to calendar (.ics)','https://www.olevy.ai/events/hiring-expectations/olevy-roundtable.ics');
+    if ($ok) { fwrite($h,gmdate('c')); fflush($h); }
+    fclose($h);
+    return $ok;
+}
+function roundJob($now) {
+    global $home,$dir;
+    $start=ROUND_START;
+    if ($now >= $start || !is_file($home.'/olevy-submissions.csv')) return;
+    $h=fopen($home.'/olevy-submissions.csv','r');
+    if (!$h || !flock($h,LOCK_SH)) exit(1);
+    $people=[];
+    while (($r=fgetcsv($h,0,',','"',''))!==false) {
+        if (($r[1]??'')!=='/events/hiring-expectations/') continue;
+        $when=strtotime($r[0]);
+        if (!$when || $when>$now) continue;
+        $email='';
+        foreach (array_slice($r,2) as $cell)
+            if (strpos($cell,'Work email: ')===0) $email=strtolower(trim(substr($cell,12)));
+        if (filter_var($email,FILTER_VALIDATE_EMAIL)) $people[$email]=$when;
+    }
+    fclose($h);
+    foreach ($people as $email=>$when) {
+        if (is_file($dir.'/round-20270113-cancel-'.hash('sha256',$email))) continue;
+        if (!roundMail($email,'invite')) { error_log('Olevy invitation pending'); continue; }
+        foreach (['day'=>86400,'hour'=>3600] as $stage=>$offset) {
+            $due=$start-$offset;
+            if ($when<$due && $now>=$due && $now<$due+1800 && !roundMail($email,$stage))
+                error_log('Olevy reminder pending');
+        }
+    }
+}
+if ($roundCli) { roundJob(time()); exit; }
 $method = $_SERVER['REQUEST_METHOD'];
 $token = $method === 'GET' ? ($_GET['confirm'] ?? null) : ($_POST['confirm'] ?? null);
 if ($token !== null) {
@@ -105,6 +151,7 @@ if (!$kind && preg_match('~^/insights/[a-z0-9]+(?:-[a-z0-9]+)*/$~D',$page) && st
     if (is_file($article) && strpos((string)@file_get_contents($article),'Subscribe to The Olevy Brief')!==false) $kind='brief';
 }
 if (!$kind || !$d['fields'] || count($d['fields'])>70) result(400);
+if ($kind==='event' && time()>=ROUND_START) result(410,'Registration has closed for this roundtable.');
 $values=[]; $row=[gmdate('c'),$page];
 foreach ($d['fields'] as $field) {
     if (!is_array($field) || !is_string($field[0]??null) || !is_string($field[1]??null)) result(400);
@@ -156,10 +203,13 @@ recordSuccess($lock);
 if ($kind==='study') result(200,'Thank you. Your study response has been recorded.',true);
 $messages=[
  'contact'=>['We received your message','Thanks for reaching out to Olevy. Our team will review your message and follow up by email.'],
- 'partner'=>['We received your design partner application','Thank you for sharing your hiring priorities. We’ll review your application and follow up about next steps.'],
- 'event'=>['We received your roundtable registration','Thank you for registering your interest in the Olevy roundtable. The session is proposed. We’ll share the confirmed date and joining instructions separately.']
+ 'partner'=>['We received your design partner application','Thank you for sharing your hiring priorities. We’ll review your application and follow up about next steps.']
 ];
 $alert=mailToVisitor(OWNER,'Olevy website · '.$kind,implode("\n",$row));
 if (!$alert) error_log('Olevy inbox alert failed. Check private submissions CSV.');
+if ($kind==='event') {
+    $sent=roundMail($email,'invite');
+    result(200,$sent?'You’re registered for January 13 at 6 PM Eastern. Check your inbox for the calendar invitation.':'Your registration was saved. Your invitation is pending.',true);
+}
 $receipt=mailToVisitor($email,$messages[$kind][0],$messages[$kind][1]);
 result(200,$receipt?'Thank you. We received your submission.':'Your submission was saved, but we couldn’t send your confirmation. No need to resubmit.',true);
