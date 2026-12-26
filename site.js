@@ -32,13 +32,13 @@ const submissionEvents = {
   '/events/hiring-expectations/':'roundtable_registration',
   '/research/hiring-alignment-study/':'study_complete',
   '/contact/':'contact_request',
-  ...Object.fromEntries(['/newsletter/','/newsletter/inaugural-edition/','/events/','/insights/','/insights/the-most-expensive-hiring-mistakes/'].map(p=>[p,'newsletter_request']))
+  ...Object.fromEntries(['/insights/they-interviewed-well/','/insights/best-people-analytics-tools-2027/','/insights/this-month-in-hiring-december-2026/','/newsletter/','/newsletter/inaugural-edition/','/events/','/insights/','/insights/the-most-expensive-hiring-mistakes/'].map(p=>[p,'newsletter_request']))
 };
-function measure(name) {
+function measure(name, details = {}) {
   try {
     window.dataLayer = window.dataLayer || [];
     function tag(){ window.dataLayer.push(arguments); }
-    tag('event',name,{send_to:'G-GP9TZ4B1DM'});
+    tag('event',name,{...details,send_to:'G-GP9TZ4B1DM'});
   } catch (_) { /* Analytics must never affect form delivery. */ }
 }
 document.addEventListener('click', e=>{
@@ -54,3 +54,13 @@ if (document.querySelector('meta[property="og:type"][content="article"]')) {
     }
   },1000);
 }
+
+document.addEventListener('click', e=>{
+  const link=e.target.closest('.reading-paths a, .blog-grid a, .read-next a[data-next-read]');
+  if(!link) return;
+  const destination=new URL(link.href).pathname;
+  if(!/^\/insights\/[a-z0-9-]+\/$/.test(destination))return;
+  if(link.hasAttribute('data-next-read')) measure('next_article_click',{next_article:destination});
+  else if(link.dataset.reader) measure('reader_path_click',{reader_type:link.dataset.reader,next_article:destination});
+  else measure('article_card_click',{next_article:destination});
+});

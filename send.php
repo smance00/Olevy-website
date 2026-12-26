@@ -94,7 +94,8 @@ if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) result(41
 $d=json_decode(file_get_contents('php://input',false,null,0,20001),true);
 if (!is_array($d) || !is_string($d['page']??null) || !is_array($d['fields']??null) || !empty($d['trap'])) result(400);
 $page=preg_replace('~/index\.html$~','/',$d['page']);
-$pages=['/newsletter/'=>'brief','/newsletter/inaugural-edition/'=>'brief','/insights/'=>'brief',
+$pages=['/insights/they-interviewed-well/'=>'brief','/insights/best-people-analytics-tools-2027/'=>'brief','/insights/this-month-in-hiring-december-2026/'=>'brief',
+'/newsletter/'=>'brief','/newsletter/inaugural-edition/'=>'brief','/insights/'=>'brief',
  '/insights/the-most-expensive-hiring-mistakes/'=>'brief','/events/'=>'brief','/events/hiring-expectations/'=>'event',
  '/design-partners/'=>'partner','/contact/'=>'contact','/research/hiring-alignment-study/'=>'study'];
 $kind=$pages[$page]??'';

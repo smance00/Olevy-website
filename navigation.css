@@ -77,3 +77,18 @@ header.global nav a.blog-link:is(:hover,[aria-current]){text-decoration:underlin
 .blog-grid span{margin-top:auto;padding-top:20px;color:#235449;font-weight:500}
 .blog-more{background:white}.blog-more .wrap{align-items:stretch;gap:6%}.blog-more .wrap>div{flex:1}
 @media(max-width:800px){.blog-grid{grid-template-columns:1fr}.blog-toolbar,.blog-more .wrap{flex-direction:column;align-items:flex-start;gap:25px}#view .blog-library{padding:40px 0}.blog-more .wrap{gap:44px}}
+
+#view.blog-page .blog-intro{padding:40px 0 24px}
+#view.blog-page .blog-intro img{width:min(90%,520px);height:auto}
+#view .reading-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,62px);padding:12px 0 54px}
+#view .reading-paths a{display:flex;flex-direction:column;align-items:flex-start;gap:12px;border-top:2px solid #9fb646;padding-top:20px;text-decoration:none;color:#142d32}
+.reading-paths strong{font-size:clamp(20px,1.85vw,27px);line-height:1.35;font-weight:500;letter-spacing:-.025em}
+.reading-paths span{margin-top:auto;color:#235449;font-weight:500}
+.reading-paths a:is(:hover,:focus-visible) span,.read-next a{text-decoration:underline;text-underline-offset:4px}
+#view .read-meta{font-size:14px;line-height:1.6;color:#405b55;margin:10px 0 0}
+#view .read-next{max-width:min(760px,90%);padding:32px 0 48px;margin-inline:auto;border-top:2px solid #9fb646;color:#142d32}
+#view .read-next h2{font-size:clamp(23px,3vw,32px);margin:14px 0}
+#view .read-next a{color:inherit}
+#view .read-next p{font-size:17px;line-height:1.65}
+#view .blog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:800px){#view .reading-paths,#view .blog-grid{grid-template-columns:1fr}#view .reading-paths a{gap:7px;padding-top:14px}}
