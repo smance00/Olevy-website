@@ -24,13 +24,16 @@ function api($path, $data) {
     if (!$key || !function_exists('curl_init') || preg_match('/\s/', $key)) return false;
     $ch = curl_init('https://api.brevo.com/v3/' . $path);
     curl_setopt_array($ch, [
-        CURLOPT_POST=>true, CURLOPT_POSTFIELDS=>json_encode($data),
+
         CURLOPT_HTTPHEADER=>['api-key: '.$key,'Content-Type: application/json','Accept: application/json'],
         CURLOPT_RETURNTRANSFER=>true, CURLOPT_CONNECTTIMEOUT=>4, CURLOPT_TIMEOUT=>9
     ]);
+    if ($data!==null) curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($data)]);
     $response = curl_exec($ch);
     $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    if ($response !== false && $status >= 200 && $status < 300) return true;
+    if ($response !== false && $status >= 200 && $status < 300) return json_decode($response,true) ?: true;
+    if ($data===null && $status===404) return false;
+    if ($data===null) $path="contact lookup";
     error_log("Olevy Brevo $path failed ($status)");
     return false;
 }
@@ -58,6 +61,28 @@ function recordSuccess($lock) {
     rewind($lock);
     if (fwrite($lock,(string)time()) === false || !fflush($lock)) error_log('Olevy duplicate marker failed');
     fclose($lock);
+}
+function partnerDeal($values) {
+    $email=$values['Work email'];
+    $contact=api('contacts/'.rawurlencode($email),null);
+    if (!$contact) $contact=api('contacts',['email'=>$email,'attributes'=>['FIRSTNAME'=>$values['First name'],'LASTNAME'=>$values['Last name']]]);
+    if (!$contact) return false;
+    if (empty($contact['id'])) return false;
+    // Do not overwrite existing contacts or add applicants to any marketing list.
+    $name='Design partner | '.$values['Organization'].' | '.$values['First name'].' '.$values['Last name'].' | '.$values['Job title'];
+    return api('crm/deals',['name'=>preg_replace('/\s+/u',' ',$name),'linkedContactsIds'=>[(int)$contact['id']]]);
+}
+function welcomeBrief($email) {
+    global $dir;
+    $h=fopen($dir.'/brief-welcome-'.hash('sha256',strtolower($email)),'c+');
+    if (!$h || !flock($h,LOCK_EX)) return false;
+    if (stream_get_contents($h)!=='') { fclose($h); return true; }
+    $sent=mailToVisitor($email,'Welcome to The Olevy Brief',
+        "Thanks for joining The Olevy Brief. We share practical ways to learn from hiring data and improve your next interview.\n\nStart with one question. When you last filled a role, did your interviews test the work the person actually had to do? Our first read shows how to compare the job requirements with the evidence your team collected.\n\nYou’re receiving this because you confirmed your subscription. Reply with unsubscribe to opt out.",
+        'Read the hiring data article','https://www.olevy.ai/insights/hiring-data-and-hiring-decisions/');
+    if ($sent) { fwrite($h,gmdate('c')); fflush($h); }
+    fclose($h);
+    return $sent;
 }
 function screen($heading,$body,$token='', $confirmed=false) {
     header('X-Robots-Tag: noindex');
@@ -133,6 +158,7 @@ if ($token !== null) {
     if (!api('contacts',['email'=>$email,'listIds'=>[BRIEF_LIST],'updateEnabled'=>true]))
         screen('Please try again','We couldn’t confirm your subscription. Reopen the link in your email to try again.');
     ftruncate($h,0); fclose($h); @unlink($file);
+    if (!welcomeBrief($email)) error_log('Olevy welcome email failed.');
     screen('Subscription confirmed','Thank you for joining The Olevy Brief.','',true);
 }
 if ($method !== 'POST') result(405);
@@ -205,6 +231,11 @@ $messages=[
  'contact'=>['We received your message','Thanks for reaching out to Olevy. Our team will review your message and follow up by email.'],
  'partner'=>['We received your design partner application','Thank you for sharing your hiring priorities. We’ll review your application and follow up about next steps.']
 ];
+if ($kind==='partner') {
+    $synced=partnerDeal($values);
+    $row[]=$synced?'Brevo CRM: deal created.':'Brevo sync failed. Follow up from this submission.';
+    if (!$synced) error_log('Olevy CRM sync failed.');
+}
 $alert=mailToVisitor(OWNER,'Olevy website · '.$kind,implode("\n",$row));
 if (!$alert) error_log('Olevy inbox alert failed. Check private submissions CSV.');
 if ($kind==='event') {
