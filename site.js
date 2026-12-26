@@ -18,7 +18,8 @@ async function previewSubmit(e){
     const d=await r.json();
     if(!r.ok||!d.ok){out.textContent=d.message||'That didn’t send. Please try again later.';btn.disabled=false;return;}
     if (d.recorded === true) {
-      const action = submissionEvents[location.pathname.replace(/index\.html$/, '')];
+      const page=location.pathname.replace(/index\.html$/, '');
+      const action = /^\/insights\/[a-z0-9-]+\/$/.test(page)?'newsletter_request':submissionEvents[page];
       if (action) measure(action);
     }
     form.reset();out.textContent=d.message||'Thank you. We received it.';
@@ -32,7 +33,8 @@ const submissionEvents = {
   '/events/hiring-expectations/':'roundtable_registration',
   '/research/hiring-alignment-study/':'study_complete',
   '/contact/':'contact_request',
-  ...Object.fromEntries(['/insights/they-interviewed-well/','/insights/best-people-analytics-tools-2027/','/insights/this-month-in-hiring-december-2026/','/newsletter/','/newsletter/inaugural-edition/','/events/','/insights/','/insights/the-most-expensive-hiring-mistakes/'].map(p=>[p,'newsletter_request']))
+  '/newsletter/':'newsletter_request','/newsletter/inaugural-edition/':'newsletter_request',
+  '/events/':'newsletter_request','/insights/':'newsletter_request'
 };
 function measure(name, details = {}) {
   try {
