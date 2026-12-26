@@ -36,6 +36,7 @@ jobs:
               return true;
           }
           """+source[source.index('function esc('):]
+          source=source.replace("roundJob(time());","roundJob((int)$argv[2]);").replace("time()>=ROUND_START","false").replace("$row=[gmdate('c'),","$row=['2026-12-26T16:00:00Z',")
           source=source.replace('php://input','php://stdin')
           pathlib.Path('offline.php').write_text(source)
           def submit(page,labels,token=''):
@@ -57,4 +58,10 @@ jobs:
           before=calls.read_text()
           assert json.loads(submit('/research/hiring-alignment-study/',['I agree to participate.']))['recorded']
           assert calls.read_text()==before
+          from datetime import datetime
+          start=int(datetime.fromisoformat('2027-01-13T18:00:00-05:00').timestamp())
+          for offset in [86400,3600]:
+              for repeat in range(2):
+                  subprocess.check_call(['php','offline.php','--roundtable',str(start-offset)])
+          assert len(calls.read_text().splitlines())==len(before.splitlines())+2
           PY

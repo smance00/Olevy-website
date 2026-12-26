@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Olevy//Roundtables//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:roundtable-20270113@olevy.ai
+DTSTAMP:20261226T180000Z
+DTSTART:20270113T230000Z
+DTEND:20270113T234500Z
+SUMMARY:Olevy Roundtable | When hiring expectations and business needs
+  don't align
+DESCRIPTION:Virtual discussion for hiring teams. Joining link to follow.
+LOCATION:Online
+URL:https://www.olevy.ai/events/hiring-expectations/
+STATUS:CONFIRMED
+SEQUENCE:0
+END:VEVENT
+END:VCALENDAR
