@@ -1,0 +1,60 @@
+name: Check Olevy publishing and forms
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate site and simulate submissions in an isolated copy
+        env:
+          POST: '{"title":"Olevy CI sample","summary":"Local test only","body":"Test content.","role":"recruiter","related":"/insights/hiring-data-and-hiring-decisions/"}'
+        run: |
+          set -eu
+          php -l send.php
+          node --check site.js
+          mkdir -p "$RUNNER_TEMP/check/public_html"
+          cp -r insights tools sitemap.xml send.php "$RUNNER_TEMP/check/public_html/"
+          cd "$RUNNER_TEMP/check/public_html"
+          node tools/publish-article.mjs
+          python3 - <<'PY'
+          import pathlib, json, re, subprocess, xml.etree.ElementTree as ET
+          path='/insights/olevy-ci-sample/'
+          assert any(e.text=='https://www.olevy.ai'+path for e in ET.parse('sitemap.xml').iter())
+          assert path in pathlib.Path('insights/index.html').read_text()
+          source=pathlib.Path('send.php').read_text()
+          # Substitute an offline recorder for the entire Brevo transport.
+          source=source[:source.index('function api(')]+"""function api($path,$data){
+              file_put_contents('../calls',json_encode([$path,$data]).PHP_EOL,FILE_APPEND);
+              return true;
+          }
+          """+source[source.index('function esc('):]
+          source=source.replace('php://input','php://stdin')
+          pathlib.Path('offline.php').write_text(source)
+          def submit(page,labels,token=''):
+              data={'page':page,'fields':[[k,'sample@example.invalid' if 'email' in k.lower() else 'sample'] for k in labels]}
+              code="""$_SERVER['DOCUMENT_ROOT']=getcwd(); $_SERVER['REQUEST_METHOD']='POST';
+              $_SERVER['REQUEST_URI']='/send.php'; $_SERVER['CONTENT_TYPE']='application/json';
+              if(!empty($argv[1]))$_POST['confirm']=$argv[1]; require 'offline.php';"""
+              return subprocess.check_output(['php','-r',code,'--',token],input=json.dumps(data),text=True)
+          assert not json.loads(submit('/insights/unknown-test-article/',['Work email']))['ok']
+          assert json.loads(submit(path,['Work email']))['recorded']
+          calls=pathlib.Path('../calls')
+          token=re.search(r'confirm=([a-f0-9]{64})',calls.read_text())[1]
+          assert 'sign_up' in submit('',[],token)
+          assert 'sign_up' not in submit('',[],token)
+          common=['First name','Last name','Work email','Organization','Job title']
+          for page,labels in [('/contact/',['Full name','Email address','What brings you to Olevy?','Your message']),('/events/hiring-expectations/',common),('/design-partners/',common+['Organization size','Annual hiring volume','Hiring challenge'])]:
+              assert json.loads(submit(page,labels))['recorded']
+              assert not json.loads(submit(page,labels))['recorded']
+          before=calls.read_text()
+          assert json.loads(submit('/research/hiring-alignment-study/',['I agree to participate.']))['recorded']
+          assert calls.read_text()==before
+          PY
