@@ -18,19 +18,19 @@ body{font-family:Poppins,Arial,sans-serif}h1,h2{font-weight:600}h3{font-weight:5
 .role-options [aria-pressed=true]::before{outline:3px solid currentColor}
 .role-options button:hover::before{box-shadow:0 0 0 5px #d4ecdf}
 #view #reset-role{color:#175343;text-decoration:underline;text-underline-offset:4px;font-size:15px;padding:10px}
-#view #manager-feature{background:white;color:#0b3925;text-align:center;padding:clamp(20px,3vw,44px) 6% clamp(44px,6vw,80px);scroll-margin-top:100px}
-#manager-feature[hidden]{display:none!important}
-#manager-feature .feature-meta{font-size:clamp(11px,2.8vw,14px);font-weight:400;letter-spacing:.16em;text-transform:uppercase}
-#view #manager-feature h2{font-size:clamp(28px,7.4vw,52px);font-weight:700;line-height:1.14;letter-spacing:-.035em;max-width:26ch;text-wrap:balance;margin:18px auto}
-#view #manager-feature p{color:inherit;font-size:clamp(16px,3.9vw,20px);font-weight:400;line-height:1.48;max-width:54ch;text-wrap:balance;margin:0 auto}
-#manager-feature .manager-art{max-width:620px;margin:32px auto 12px}
-.manager-art svg{display:block;width:100%;height:auto;border-radius:14px}
-.manager-art::after{content:"";display:block;box-sizing:border-box;width:41%;aspect-ratio:1;margin:-24% auto 0;position:relative;border-radius:50%;border:3px solid white;background:url(/assets/blog-roles.webp) 33.333333% center/400% 100% no-repeat}
-#view #manager-feature h3{font-weight:400;font-size:clamp(22px,5.6vw,30px);margin:10px auto 6px}
-#view #manager-feature .manager-question{max-width:36ch}
-#view #manager-feature a{display:inline-flex;gap:12px;align-items:center;margin-top:20px;padding:13px 30px;background:#0b4026;color:white;font-weight:600;font-size:16px;border-radius:8px;text-decoration:none}
-#view #manager-feature a:hover{background:#175943}
-#view #manager-feature a:focus-visible{outline:3px solid #117148;outline-offset:4px}
+#view #role-feature{background:white;color:#0b3925;text-align:center;padding:clamp(20px,3vw,44px) 6% clamp(44px,6vw,80px);scroll-margin-top:100px}
+#role-feature[hidden]{display:none!important}
+#role-feature .feature-meta{font-size:clamp(11px,2.8vw,14px);font-weight:400;letter-spacing:.16em;text-transform:uppercase}
+#view #role-feature h2{font-size:clamp(28px,7.4vw,52px);font-weight:700;line-height:1.14;letter-spacing:-.035em;max-width:26ch;text-wrap:balance;margin:18px auto}
+#view #role-feature p{color:inherit;font-size:clamp(16px,3.9vw,20px);font-weight:400;line-height:1.48;max-width:54ch;text-wrap:balance;margin:0 auto}
+#role-feature .role-art{max-width:620px;margin:32px auto 12px}
+.role-art svg{display:block;width:100%;height:auto;border-radius:14px}
+.role-art::after{content:"";display:block;box-sizing:border-box;width:41%;aspect-ratio:1;margin:-24% auto 0;position:relative;border-radius:50%;border:3px solid white;background:url(/assets/blog-roles.webp) var(--pos) center/400% 100% no-repeat}
+#view #role-feature h3{font-weight:400;font-size:clamp(22px,5.6vw,30px);margin:10px auto 6px}
+#view #role-feature .role-question{max-width:36ch}
+#view #role-feature a{display:inline-flex;gap:12px;align-items:center;margin-top:20px;padding:13px 30px;background:#0b4026;color:white;font-weight:600;font-size:16px;border-radius:8px;text-decoration:none}
+#view #role-feature a:hover{background:#175943}
+#view #role-feature a:focus-visible{outline:3px solid #117148;outline-offset:4px}
 #view .role-heading{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 </style></head><body><!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KXWSNZLJ" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -45,16 +45,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
 <section class="role-intro" id="role-picker" hidden>
 <p>Choose your role to find articles for the hiring challenges you face.</p>
 <div class="role-options" role="group" aria-label="Filter articles by role">
-<button type="button" aria-pressed="false" style="--pos:0%" data-role="recruiter">Recruiter</button>
-<button type="button" aria-pressed="false" style="--pos:33.333333333333336%" data-role="interviewer" aria-controls="manager-feature" aria-expanded="false">Hiring<br>Manager</button>
-<button type="button" aria-pressed="false" style="--pos:66.66666666666667%" data-role="talent">Talent<br>Leader</button>
-<button type="button" aria-pressed="false" style="--pos:100%" data-role="leader">Business<br>Leader</button>
+<button type="button" aria-pressed="false" aria-controls="role-feature" aria-expanded="false" style="--pos:0%" data-role="recruiter">Recruiter</button>
+<button type="button" aria-pressed="false" aria-controls="role-feature" aria-expanded="false" style="--pos:33.333333333333336%" data-role="interviewer">Hiring<br>Manager</button>
+<button type="button" aria-pressed="false" aria-controls="role-feature" aria-expanded="false" style="--pos:66.66666666666667%" data-role="talent">Talent<br>Leader</button>
+<button type="button" aria-pressed="false" aria-controls="role-feature" aria-expanded="false" style="--pos:100%" data-role="leader">Business<br>Leader</button>
 </div></section>
-<section id="manager-feature" aria-labelledby="manager-title" hidden>
-<div class="feature-meta">Hiring strategy &nbsp;·&nbsp; 5 min read</div>
-<h2 id="manager-title">What Your Hiring Data Should Be Teaching You About Hiring Decisions</h2>
-<p>What did your interviews tell you about the people you hired? See how that compares with what happened on the job.</p>
-<div class="manager-art" aria-hidden="true">
+<section id="role-feature" aria-labelledby="role-title" hidden>
+<div class="feature-meta"></div>
+<h2 id="role-title"></h2>
+<p class="feature-blurb"></p>
+<div class="role-art" aria-hidden="true">
 <svg viewBox="0 0 640 226" xmlns="http://www.w3.org/2000/svg">
  <path fill="#0a3c21" d="M0 0H640V226H0Z"/>
  <path fill="#a3c5a4" d="M200 226Q280 70 426 0H640V226Z"/>
@@ -71,9 +71,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
  <path d="M-5 90Q130 97 227 240M645 90Q505 99 407 243"/>
  </g>
 </svg></div>
-<h3>Hiring Manager</h3>
-<p class="manager-question">Do your interview questions test the skills your team needs most?</p>
-<a href="/insights/hiring-data-and-hiring-decisions/" aria-describedby="manager-title">Read article <span aria-hidden="true">→</span></a>
+<h3></h3>
+<p class="role-question"></p>
+<a aria-describedby="role-title">Read article <span aria-hidden="true">→</span></a>
 </section>
 <section class="blog-library"><div class="wrap"><div class="blog-toolbar"><div class="role-heading"><h2 id="results-heading" aria-live="polite">Latest articles</h2><button type="button" id="reset-role" hidden>Show all</button></div><input type="search" placeholder="Search articles" aria-label="Search articles" id="blog-search"></div>
 <div class="blog-grid"><article data-roles="all"><small>All hiring teams</small><div class="read-meta">5 min read · <time datetime="2026-12-26">Dec 26, 2026</time></div><h3><a href="/insights/hiring-data-and-hiring-decisions/">What Your Hiring Data Should Be Teaching You About Hiring Decisions</a></h3><p>How to connect job requirements, interview evidence and employee performance to improve your next hiring decision.</p><span aria-hidden="true">Read article →</span></article>
@@ -91,14 +91,34 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
  const grid=document.querySelector('.blog-grid');
  const posts=[...grid.querySelectorAll('article')];
  const labels={recruiter:'recruiters',interviewer:'hiring managers',talent:'talent leaders',leader:'business leaders'};
- const feature=document.getElementById('manager-feature');
- const manager=picker.querySelector('[data-role="interviewer"]');
+ const feature=document.getElementById('role-feature');
+ const features={
+   recruiter:{
+     name:'Recruiter', topic:'Recruiting strategy', slug:'the-most-expensive-hiring-mistakes',
+     blurb:'Before you start sourcing, turn the hiring manager’s expectations into requirements you can use to screen candidates.',
+     question:'Does the job description reflect the work your next hire will actually do?'
+   },
+   interviewer:{
+     name:'Hiring Manager', topic:'Hiring strategy', slug:'hiring-data-and-hiring-decisions',
+     blurb:'What did your interviews tell you about the people you hired? See how that compares with what happened on the job.',
+     question:'Do your interview questions test the skills your team needs most?'
+   },
+   talent:{
+     name:'Talent Leader', topic:'Quality of hire', slug:'they-interviewed-well',
+     blurb:'Follow one hiring panel’s decision from interview feedback to job performance. See how a missed skill can change the questions your teams ask next time.',
+     question:'Which skills do your teams keep discovering only after someone starts?'
+   },
+   leader:{
+     name:'Business Leader', topic:'People analytics', slug:'best-people-analytics-tools-2027',
+     blurb:'Compare five tools for connecting hiring decisions to the results you expect from your workforce.',
+     question:'Can you tell which hiring investments are paying off for your business?'
+   }
+ };
  const read=feature.querySelector('a');
- const featuredPost=posts.find(post=>post.querySelector('a').pathname===read.pathname);
+ let role='', featuredPost;
  read.addEventListener('click',()=>{
-   if(typeof measure==='function') measure('reader_path_click',{reader_type:'interviewer',next_article:read.pathname});
+   if(typeof measure==='function') measure('reader_path_click',{reader_type:role,next_article:read.pathname});
  });
- let role='';
  function update(){
    const query=search.value.trim().toLowerCase();
    for(const post of posts){
@@ -113,19 +133,30 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
  }
  function select(value){
    role=value;
-   const showManager=role==='interviewer';
-   feature.hidden=!showManager;
-   manager.setAttribute('aria-expanded',String(showManager));
-   if(showManager) search.value='';
-   buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.role===role)));
+   const item=features[role];
+   featuredPost=item && posts.find(p=>p.querySelector('a').pathname==='/insights/'+item.slug+'/');
+   feature.hidden=!featuredPost;
+   buttons.forEach(button=>{
+     const active=button.dataset.role===role;
+     button.setAttribute('aria-pressed',String(active));
+     button.setAttribute('aria-expanded',String(active && !!featuredPost));
+     if(active) feature.style.setProperty('--pos',button.style.getPropertyValue('--pos'));
+   });
+   if(featuredPost){
+     const link=featuredPost.querySelector('a');
+     const time=featuredPost.querySelector('.read-meta').textContent.split('·')[0].trim();
+     feature.querySelector('.feature-meta').textContent=item.topic+' · '+time;
+     feature.querySelector('h2').textContent=link.textContent;
+     feature.querySelector('.feature-blurb').textContent=item.blurb;
+     feature.querySelector('h3').textContent=item.name;
+     feature.querySelector('.role-question').textContent=item.question;
+     read.href=link.pathname;
+   }
+   search.value='';
    reset.hidden=!role;
-   document.getElementById('results-heading').textContent=showManager?'More for hiring managers':role?'For '+labels[role]:'Latest articles';
-   // Lead with the role-specific article and keep every other match in publication order.
-   const first=posts.find(p=>p.dataset.roles?.split(' ')[0]===(role==='talent'?'leader':role));
-   grid.append(...posts);
-   if(first)grid.prepend(first);
+   document.getElementById('results-heading').textContent=role?(featuredPost?'More for ':'For ')+labels[role]:'Latest articles';
    update();
-   if(showManager) feature.scrollIntoView({block:"start",behavior:"instant"});
+   if(featuredPost) feature.scrollIntoView({block:"start",behavior:"instant"});
  }
  buttons.forEach(b=>b.onclick=()=>select(role===b.dataset.role?'':b.dataset.role));
  reset.onclick=()=>{
