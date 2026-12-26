@@ -1,5 +1,8 @@
 name: Publish Olevy article
 on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/publish-article.yml", "tools/publish-article.mjs", "tools/new-post.html"]
   workflow_dispatch:
     inputs:
       post:
@@ -19,14 +22,41 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          persist-credentials: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Isolate test publishing from production
+        if: github.event_name == 'push'
+        run: |
+          git init --bare "$RUNNER_TEMP/check.git"
+          git --git-dir="$RUNNER_TEMP/check.git" config receive.shallowUpdate true
+          git remote set-url origin "$RUNNER_TEMP/check.git"
       - name: Build article and update library
         env:
           POST: ${{ inputs.post }}
-        run: node tools/publish-article.mjs
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            export POST='{"title":"Olevy publishing check","summary":"Offline workflow verification.","body":"Practice & review.\n\n## Evidence\n\nInterview notes.","related":"/insights/the-most-expensive-hiring-mistakes/","role":"all"}'
+          fi
+          node tools/publish-article.mjs
       - name: Publish changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add insights tools/new-post.html sitemap.xml
           git commit -m "Publish Olevy blog article"
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            test "$(git remote get-url --push origin)" = "$RUNNER_TEMP/check.git"
+          fi
           git push origin HEAD:main
+      - name: Verify published output in temporary repository
+        if: github.event_name == 'push'
+        run: |
+          git clone -b main "$RUNNER_TEMP/check.git" "$RUNNER_TEMP/result"
+          cd "$RUNNER_TEMP/result"
+          for file in insights/index.html sitemap.xml tools/new-post.html; do
+            grep -q '/insights/olevy-publishing-check/' "$file"
+          done
+          page=insights/olevy-publishing-check/index.html
+          grep -q 'Practice &amp; review.' "$page"
+          grep -q '<h2>Evidence</h2>' "$page"
+          grep -q 'Subscribe to The Olevy Brief' "$page"
+          grep -q 'data-next-read href="/insights/the-most-expensive-hiring-mistakes/"' "$page"
