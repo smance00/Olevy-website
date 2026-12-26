@@ -1,8 +1,21 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" type="image/svg+xml" href="/assets/olevy-icon.svg"><title>New blog post</title>
 <style>body{font:16px/1.5 sans-serif;max-width:640px;margin:auto;padding:24px}input,textarea,select{width:100%;box-sizing:border-box;margin:4px 0 16px;padding:10px;font:inherit}button{padding:12px 18px}</style>
-<h1>New blog post</h1><label>Title<input id="t"></label><label>One-line summary<input id="d"></label><label>Read next<select id="related"><option value="/insights/the-most-expensive-hiring-mistakes/">The most expensive hiring mistakes start before the interview.</option><option value="/insights/they-interviewed-well/">They interviewed well. So why didn’t they perform?</option><option value="/insights/best-people-analytics-tools-2027/">Best People Analytics Tools in 2027: Pros and Cons</option><option value="/insights/hiring-data-and-hiring-decisions/">What Your Hiring Data Should Be Teaching You About Hiring Decisions</option></select></label><label>Post (blank line between paragraphs; start a heading with ##)<textarea id="b" rows="14"></textarea></label><button onclick="make()">Download post</button><p id="o"></p>
+<h1>New blog post</h1><label>Title<input id="t"></label><label>One-line summary<input id="d"></label><label>Read next<select id="related"><option value="/insights/the-most-expensive-hiring-mistakes/">The most expensive hiring mistakes start before the interview.</option><option value="/insights/they-interviewed-well/">They interviewed well. So why didn’t they perform?</option><option value="/insights/best-people-analytics-tools-2027/">Best People Analytics Tools in 2027: Pros and Cons</option><option value="/insights/hiring-data-and-hiring-decisions/">What Your Hiring Data Should Be Teaching You About Hiring Decisions</option></select></label><label>Post (blank line between paragraphs; start a heading with ##)<textarea id="b" rows="14"></textarea></label><label>Audience<select id="audience"><option value="all">All hiring teams</option><option value="recruiter">Recruiters</option><option value="interviewer">Hiring managers</option><option value="talent">Talent leaders</option><option value="leader">Business leaders</option></select></label>
+<button onclick="preparePost()">Copy post for GitHub</button> <button onclick="make()">Download HTML instead</button>
+<p>For automatic publishing, copy your post and open <a href="https://github.com/smance00/Olevy-website/actions/workflows/publish-article.yml" target="_blank" rel="noopener">Publish Olevy article</a>. Choose Run workflow on main, paste the copied text into Post and select Run workflow to publish. Only authorized repository editors can publish.</p>
+<textarea id="payload" hidden readonly aria-label="Copy this text into GitHub"></textarea><p id="o"></p>
 <script>
 const esc=v=>v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+async function preparePost(){
+ const get=id=>document.getElementById(id).value.trim();
+ const data={title:get('t'),summary:get('d'),body:get('b'),related:get('related'),role:get('audience')};
+ const box=document.getElementById('payload'),note=document.getElementById('o');
+ box.hidden=true;
+ if(!data.title||!data.summary||!data.body||data.title.length>160||data.summary.length>300){note.textContent='Enter a title (up to 160 characters), summary (up to 300) and article.';return}
+ box.value=JSON.stringify(data);
+ try{await navigator.clipboard.writeText(box.value);note.textContent='Copied. Complete the publishing step in GitHub.'}
+ catch{box.hidden=false;box.select();note.textContent='Copy the selected text manually.'}
+}
 async function make(){
 const title=t.value.trim(),sum=d.value.trim(),text=b.value.trim();
 if(!title||!sum||!text){o.textContent='Fill in all three boxes.';return}
