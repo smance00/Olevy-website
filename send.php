@@ -94,11 +94,16 @@ if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) result(41
 $d=json_decode(file_get_contents('php://input',false,null,0,20001),true);
 if (!is_array($d) || !is_string($d['page']??null) || !is_array($d['fields']??null) || !empty($d['trap'])) result(400);
 $page=preg_replace('~/index\.html$~','/',$d['page']);
-$pages=['/insights/they-interviewed-well/'=>'brief','/insights/best-people-analytics-tools-2027/'=>'brief','/insights/this-month-in-hiring-december-2026/'=>'brief',
+$pages=[
 '/newsletter/'=>'brief','/newsletter/inaugural-edition/'=>'brief','/insights/'=>'brief',
- '/insights/the-most-expensive-hiring-mistakes/'=>'brief','/events/'=>'brief','/events/hiring-expectations/'=>'event',
+ '/events/'=>'brief','/events/hiring-expectations/'=>'event',
  '/design-partners/'=>'partner','/contact/'=>'contact','/research/hiring-alignment-study/'=>'study'];
 $kind=$pages[$page]??'';
+// Only published single-slug article pages with newsletter forms qualify.
+if (!$kind && preg_match('~^/insights/[a-z0-9]+(?:-[a-z0-9]+)*/$~D',$page) && strlen($page)<200) {
+    $article=$root.$page.'index.html';
+    if (is_file($article) && strpos((string)@file_get_contents($article),'Subscribe to The Olevy Brief')!==false) $kind='brief';
+}
 if (!$kind || !$d['fields'] || count($d['fields'])>70) result(400);
 $values=[]; $row=[gmdate('c'),$page];
 foreach ($d['fields'] as $field) {
