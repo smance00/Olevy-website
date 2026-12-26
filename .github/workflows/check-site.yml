@@ -71,4 +71,7 @@ jobs:
               for repeat in range(2):
                   subprocess.check_call(['php','offline.php','--roundtable',str(start-offset)])
           assert len(calls.read_text().splitlines())==len(before.splitlines())+2
+          for run in range(2):
+              subprocess.check_call(['php','offline.php','--check-partner'])
+          assert len(calls.read_text().splitlines())==len(before.splitlines())+4
           PY
