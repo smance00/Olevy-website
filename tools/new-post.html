@@ -26,7 +26,7 @@ const res=await fetch('/insights/they-interviewed-well/index.html');
 if(!res.ok){o.textContent='Open this page from your website, not from your computer.';return}
 const doc=new DOMParser().parseFromString(await res.text(),'text/html');
 const body=text.split(/\n\s*\n/).map(p=>p.startsWith('##')?'<h2>'+esc(p.slice(2).trim())+'</h2>':'<p>'+esc(p)+'</p>').join('');
-doc.getElementById('view').innerHTML='<section><article class="wrap reading"><h1>'+esc(title)+'</h1>'+body+'</article></section><aside class="read-next wrap"><small>Read next</small><h2><a data-next-read href="'+esc(related.value)+'">'+esc(related.selectedOptions[0].textContent)+'</a></h2><a href="/newsletter/">Subscribe to The Olevy Brief</a></aside>';
+doc.getElementById('view').innerHTML='<section><article class="wrap reading"><h1>'+esc(title)+'</h1>'+body+'</article></section><aside class="read-next wrap"><small>Read next</small><h2><a data-next-read href="'+esc(related.value)+'">'+esc(related.selectedOptions[0].textContent)+'</a></h2><a href="/newsletter/">Subscribe</a></aside>';
 doc.title=title+' | Olevy';
 doc.querySelectorAll('script[type="application/ld+json"]').forEach(x=>x.remove());
 const url='https://www.olevy.ai/insights/'+slug+'/';
