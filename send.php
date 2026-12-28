@@ -186,7 +186,7 @@ $kind=$pages[$page]??'';
 // Only published single-slug article pages with newsletter forms qualify.
 if (!$kind && preg_match('~^/insights/[a-z0-9]+(?:-[a-z0-9]+)*/$~D',$page) && strlen($page)<200) {
     $article=$root.$page.'index.html';
-    if (is_file($article) && strpos((string)@file_get_contents($article),'Subscribe to The Olevy Brief')!==false) $kind='brief';
+    if (is_file($article) && strpos((string)@file_get_contents($article),'<form data-olevy-newsletter ')!==false) $kind='brief';
 }
 if (!$kind || !$d['fields'] || count($d['fields'])>70) result(400);
 if ($kind==='event' && time()>=ROUND_START) result(410,'Registration has closed for this roundtable.');
