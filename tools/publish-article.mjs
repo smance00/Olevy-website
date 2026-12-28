@@ -38,8 +38,8 @@ page=page.replace(/<title>.*?<\/title>/,()=>'<title>'+escape(title)+' | Olevy</t
  .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g,(_,p)=>p+escape(summary))
  .replace(/(<meta property="og:title" content=")[^"]*/,(_,p)=>p+escape(title)+' | Olevy')
  .replace(/(<link rel="canonical" href="|<meta property="og:url" content=")[^"]*/g,(_,p)=>p+url);
-check(page.includes('rel="canonical" href="'+url+'"')&&page.includes('Subscribe to The Olevy Brief'),'Check template');
-const card='<article data-roles="'+role+'"><small>'+audiences[role]+'</small>'+meta+'<h3><a href="'+path+'">'+escape(title)+'</a></h3><p>'+escape(summary)+'</p><span aria-hidden="true">Read article →</span></article>\n';
+check(page.includes('rel="canonical" href="'+url+'"')&&page.includes('<form data-olevy-newsletter '),'Check template');
+const card='<article data-roles="'+role+'"><small>'+audiences[role]+'</small>'+meta+'<h3><a href="'+path+'">'+escape(title)+'</a></h3><p>'+escape(summary)+'</p><span aria-hidden="true">Read article</span></article>\n';
 const grid='<div class="blog-grid">';
 const updated=replace(blog,grid,grid+card);
 const sitemap=replace(read('sitemap.xml'),'</urlset>','  <url><loc>'+url+'</loc></url>\n</urlset>');
