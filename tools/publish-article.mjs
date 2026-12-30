@@ -31,13 +31,18 @@ const article='<article class="wrap reading"><small>OLEVY INSIGHTS / '+audiences
 let page=read('insights/hiring-data-and-hiring-decisions/index.html');
 page=replace(page,/<article class="wrap reading">[\s\S]*?<\/article>/,article);
 page=replace(page,/<aside class="read-next wrap"[\s\S]*?<\/aside>/,'<aside class="read-next wrap" aria-label="Next article"><small>Read next</small><h2><a data-next-read href="'+related+'">'+next[1]+'</a></h2><a href="/insights/">All articles</a></aside>');
+// Do not inherit the previous article's specific sharing artwork.
+const shareImage='https://www.olevy.ai/assets/olevy-insights-social.png';
+const shareAlt='Olevy Insights: Understand what makes a good hire. Improve what makes the next one better.';
 const schema=JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
-Object.assign(schema,{datePublished:date,dateModified:date,url,name:title,headline:title,description:summary,mainEntityOfPage:url,timeRequired:'PT'+minutes+'M'});
+Object.assign(schema,{datePublished:date,dateModified:date,url,name:title,headline:title,description:summary,mainEntityOfPage:url,timeRequired:'PT'+minutes+'M',image:shareImage});
 page=replace(page,/<script type="application\/ld\+json">.*?<\/script>/,'<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>');
 page=page.replace(/<title>.*?<\/title>/,()=>'<title>'+escape(title)+' | Olevy</title>')
  .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g,(_,p)=>p+escape(summary))
  .replace(/(<meta property="og:title" content=")[^"]*/,(_,p)=>p+escape(title)+' | Olevy')
- .replace(/(<link rel="canonical" href="|<meta property="og:url" content=")[^"]*/g,(_,p)=>p+url);
+ .replace(/(<link rel="canonical" href="|<meta property="og:url" content=")[^"]*/g,(_,p)=>p+url)
+ .replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*/g,(_,p)=>p+shareImage)
+ .replace(/(<meta (?:property="og:image:alt"|name="twitter:image:alt") content=")[^"]*/g,(_,p)=>p+escape(shareAlt));
 check(page.includes('rel="canonical" href="'+url+'"')&&page.includes('<form data-olevy-newsletter '),'Check template');
 const card='<article data-roles="'+role+'"><small>'+audiences[role]+'</small>'+meta+'<h3><a href="'+path+'">'+escape(title)+'</a></h3><p>'+escape(summary)+'</p><span aria-hidden="true">Read article</span></article>\n';
 const grid='<div class="blog-grid">';

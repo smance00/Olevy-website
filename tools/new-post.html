@@ -34,6 +34,10 @@ doc.querySelectorAll('meta[name$="description"],meta[property$="description"]').
 doc.querySelectorAll('meta[name$="title"],meta[property$="title"]').forEach(x=>x.content=title);
 doc.querySelectorAll('link[rel=canonical]').forEach(x=>x.href=url);
 doc.querySelectorAll('meta[property="og:url"]').forEach(x=>x.content=url);
+const shareImage='https://www.olevy.ai/assets/olevy-insights-social.png';
+const shareAlt='Olevy Insights: Understand what makes a good hire. Improve what makes the next one better.';
+doc.querySelectorAll('meta[property="og:image"],meta[name="twitter:image"]').forEach(x=>x.content=shareImage);
+doc.querySelectorAll('meta[property="og:image:alt"],meta[name="twitter:image:alt"]').forEach(x=>x.content=shareAlt);
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>\n'+doc.documentElement.outerHTML],{type:'text/html'}));a.download='index.html';a.click();
 o.textContent='Upload the file to insights/'+slug+'/ and add a link to it on your Insights page.';
 }
